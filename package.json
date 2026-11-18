@@ -1,0 +1,10 @@
+{
+  "name": "kaful-cicekcilik",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kaful Çiçekçilik (kafulcicekcilik.com) - Modern Çiçek Tasarım Atölyesi Web Sitesi",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  }
+}
