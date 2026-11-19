@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yönetim Paneli | Kaful Çiçekçilik</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="/images/kaful-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin.css" />
+</head>
+<body>
+  <!-- 1. GİRİŞ EKRANI -->
+  <section class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="/images/kaful-logo.png" alt="Kaful Çiçekçilik Logo" width="64" height="64" />
+        <span class="login-kicker">YÖNETİM PANELİ</span>
+        <h1>KAFUL ÇİÇEKÇİLİK</h1>
+        <p>Koleksiyonları, ürün görsellerini, açıklamaları ve fiyatları yönetmek için giriş yapın.</p>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="field">
+          <label for="loginEmail">Yönetici E-posta</label>
+          <input type="email" id="loginEmail" value="info@kafulcicekcilik.com" required autocomplete="username" />
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Yönetici Şifresi</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" placeholder="Şifrenizi girin" required autocomplete="current-password" />
+            <button type="button" class="btn-ghost-sm" id="togglePassBtn">Göster</button>
+          </div>
+        </div>
+
+        <div class="alert alert-error" id="loginError" hidden></div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">
+          PANELE GİRİŞ YAP
+        </button>
+
+        <a href="/" class="back-to-site-link">← Mağaza Vitrinine Dön</a>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. YÖNETİM PANELİ ANA EKRAN -->
+  <div class="admin-shell" id="adminShell" hidden>
+    <header class="admin-topbar">
+      <div class="admin-container topbar-inner">
+        <div class="topbar-brand">
+          <img src="/images/kaful-logo.png" alt="Kaful Logo" width="42" height="42" />
+          <div>
+            <strong>KAFUL ÇİÇEKÇİLİK</strong>
+            <span>Vitrin & Koleksiyon Yönetimi</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="save-status-pill" id="saveStatusPill">Tüm değişiklikler güncel</span>
+          <a href="/" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Vitrine Git ↗</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">Çıkış Yap</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-container admin-main">
+      <!-- Özet Kartları -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">TOPLAM ÜRÜN</span>
+          <strong class="stat-value" id="statTotalProducts">0</strong>
+          <span class="stat-sub" id="statActiveProducts">0 yayında</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">KOLEKSİYONLAR</span>
+          <strong class="stat-value" id="statTotalCollections">0</strong>
+          <span class="stat-sub">Vitrin kategori sekmesi</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">WHATSAPP SİPARİŞ HATTI</span>
+          <strong class="stat-value stat-phone" id="statWhatsappPhone">0542 517 46 73</strong>
+          <span class="stat-sub">Kodlu & görsel önizlemeli mesaj aktif</span>
+        </div>
+      </section>
+
+      <!-- Sekme Menüsü -->
+      <nav class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab is-active" data-tab="products">
+          Ürünler, Görseller & Fiyatlar
+        </button>
+        <button type="button" class="admin-tab" data-tab="collections">
+          Koleksiyon Yönetimi
+        </button>
+        <button type="button" class="admin-tab" data-tab="settings">
+          Mağaza & İletişim Bilgileri
+        </button>
+      </nav>
+
+      <!-- SEKME 1: ÜRÜNLER -->
+      <section class="tab-panel" id="tab-products">
+        <div class="panel-toolbar">
+          <div class="toolbar-filters">
+            <input type="search" id="productSearchInput" placeholder="Ürün adı, açıklama veya #KFL kodu ara..." />
+            <select id="productCollectionFilter">
+              <option value="all">Tüm Koleksiyonlar</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" id="addNewProductBtn">
+            + YENİ ÜRÜN EKLE
+          </button>
+        </div>
+
+        <div class="admin-product-list" id="adminProductList">
+          <!-- JS tarafından doldurulur -->
+        </div>
+      </section>
+
+      <!-- SEKME 2: KOLEKSİYONLAR -->
+      <section class="tab-panel" id="tab-collections" hidden>
+        <div class="collection-create-box">
+          <div>
+            <h2>Yeni Koleksiyon Oluştur</h2>
+            <p>Örn: <em>Anneler Günü Özel</em>, <em>Sevgililer Günü</em>, <em>Yılbaşı Tasarımları</em> veya <em>Lüks Kutuda Güller</em>. Eklediğiniz koleksiyon vitrinde anında filtre sekmesi olarak açılır.</p>
+          </div>
+          <form id="createCollectionForm" class="collection-create-form">
+            <div class="field">
+              <label for="newCollectionLabel">Koleksiyon Adı</label>
+              <input type="text" id="newCollectionLabel" placeholder="Örn: Anneler Günü Özel Koleksiyonu" required />
+            </div>
+            <div class="field">
+              <label for="newCollectionId">Koleksiyon Kodu (Otomatik)</label>
+              <input type="text" id="newCollectionId" placeholder="anneler-gunu-ozel" required />
+            </div>
+            <button type="submit" class="btn btn-primary">+ KOLEKSİYONU EKLE</button>
+          </form>
+        </div>
+
+        <div class="collection-list-card">
+          <h3>Mevcut Koleksiyonlar</h3>
+          <p class="muted-note">Sıralamayı oklarla değiştirebilir veya koleksiyon isimlerini güncelleyebilirsiniz. WhatsApp sipariş mesajlarında buradaki koleksiyon adları etiket olarak gönderilir.</p>
+          <div class="admin-collection-list" id="adminCollectionList">
+            <!-- JS tarafından doldurulur -->
+          </div>
+        </div>
+      </section>
+
+      <!-- SEKME 3: MAĞAZA & İLETİŞİM AYARLARI -->
+      <section class="tab-panel" id="tab-settings" hidden>
+        <form id="storeSettingsForm" class="settings-card">
+          <h2>Mağaza & İletişim Bilgileri</h2>
+          <p class="muted-note">Telefon, WhatsApp sipariş numarası, adres, çalışma saatleri ve Instagram bilgilerinizi buradan güncelleyebilirsiniz.</p>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="setPhoneDisplay">Görünen Telefon Numarası</label>
+              <input type="text" id="setPhoneDisplay" placeholder="0542 517 46 73" required />
+            </div>
+            <div class="field">
+              <label for="setPhoneRaw">WhatsApp Numarası (Ülke Koduyla, Boşluksuz)</label>
+              <input type="text" id="setPhoneRaw" placeholder="905425174673" required />
+            </div>
+            <div class="field">
+              <label for="setEmail">Kurumsal E-posta</label>
+              <input type="email" id="setEmail" placeholder="info@kafulcicekcilik.com" required />
+            </div>
+            <div class="field">
+              <label for="setHours">Çalışma & Teslimat Saatleri</label>
+              <input type="text" id="setHours" placeholder="Her Gün · 08:30 – 21:00" />
+            </div>
+            <div class="field field-full">
+              <label for="setAddress">Açık Mağaza Adresi</label>
+              <input type="text" id="setAddress" placeholder="Sultan Orhan Mah. 1107. Sok. No: 3, Gebze / Kocaeli" />
+            </div>
+            <div class="field field-full">
+              <label for="setMapsUrl">Google Haritalar Yol Tarifi Bağlantısı</label>
+              <input type="url" id="setMapsUrl" placeholder="https://www.google.com/maps/..." />
+            </div>
+            <div class="field">
+              <label for="setIgHandle">Instagram Kullanıcı Adı (İsteğe Bağlı)</label>
+              <input type="text" id="setIgHandle" placeholder="@kafulcicekcilik" />
+            </div>
+            <div class="field">
+              <label for="setIgUrl">Instagram Profil Linki (İsteğe Bağlı)</label>
+              <input type="url" id="setIgUrl" placeholder="https://instagram.com/kafulcicekcilik" />
+            </div>
+          </div>
+
+          <div class="settings-actions">
+            <button type="submit" class="btn btn-primary">MAĞAZA BİLGİLERİNİ KAYDET</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- ÜRÜN EKLEME / DÜZENLEME MODALI -->
+  <div class="editor-backdrop" id="productEditorModal" hidden>
+    <div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
+      <div class="editor-header">
+        <div>
+          <span class="editor-kicker" id="editorModalKicker">ÜRÜN DÜZENLE</span>
+          <h2 id="editorModalTitle">Ürün Bilgileri & Görseli</h2>
+        </div>
+        <button type="button" class="editor-close" id="closeEditorBtn" aria-label="Kapat">&times;</button>
+      </div>
+
+      <form id="productEditorForm" class="editor-body">
+        <input type="hidden" id="editProdOriginalId" />
+
+        <!-- Sol Sütun: Görsel Yükleme & Önizleme -->
+        <div class="editor-media-col">
+          <div class="image-preview-frame" id="imageDropZone">
+            <img src="/images/kaful-logo-kare.png" alt="Ürün Görsel Önizleme" id="editImagePreview" />
+            <span class="preview-code-tag" id="previewCodeTag">#KFL-101</span>
+          </div>
+
+          <div class="upload-controls">
+            <label for="imageFileInput" class="btn btn-primary btn-block upload-label-btn">
+              📷 FOTOĞRAF YÜKLE / DEĞİŞTİR
+            </label>
+            <input type="file" id="imageFileInput" accept="image/*" hidden />
+            <div class="upload-hint" id="uploadStatusText">
+              Telefonunuzdan veya bilgisayarınızdan fotoğraf seçebilirsiniz (WhatsApp önizlemesi için otomatik optimize edilir).
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="editProdImage">Görsel Yolu veya Hazır Stüdyo Görseli</label>
+            <input type="text" id="editProdImage" placeholder="/images/uploads/..." required />
+            <select id="presetImageSelect" class="preset-select">
+              <option value="">— Hazır atölye görsellerinden seç (isteğe bağlı) —</option>
+              <option value="images/prod-bouquet.jpg">İmza Mevsim Buketi</option>
+              <option value="images/prod-vase.jpg">Seramik Vazo Aranjmanı</option>
+              <option value="images/hero-hydrangea.jpg">Cam Vazoda Mor/Mavi Ortanca</option>
+              <option value="images/prod-orchid.jpg">Taş Saksı Çift Dallı Orkide</option>
+              <option value="images/prod-terrarium.jpg">Geometrik Cam Teraryum</option>
+              <option value="images/prod-corporate.jpg">Kurumsal Lobi Aranjmanı</option>
+              <option value="images/prod-ceremony.jpg">Açılış & Tören Çiçek Standı</option>
+            </select>
+          </div>
+
+          <!-- Canlı WhatsApp Sipariş Önizlemesi -->
+          <div class="wa-preview-box">
+            <div class="wa-preview-title">📱 WhatsApp Sipariş Mesajı Önizlemesi</div>
+            <pre id="waLivePreviewText"></pre>
+          </div>
+        </div>
+
+        <!-- Sağ Sütun: Metinler, Koleksiyon, Fiyat ve Açıklama -->
+        <div class="editor-fields-col">
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="editProdCode">Ürün Kodu (WhatsApp Takip Kodu)</label>
+              <input type="text" id="editProdCode" placeholder="KFL-108" required />
+            </div>
+            <div class="field">
+              <label for="editProdActive">Yayın Durumu</label>
+              <select id="editProdActive">
+                <option value="true">Yayında (Vitrinde Göster)</option>
+                <option value="false">Gizli (Taslak / Stok Dışı)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="editProdTitle">Ürün Adı</label>
+            <input type="text" id="editProdTitle" placeholder="Örn: Pembe Şakayık & Okaliptüs Buketi" required />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="editProdCategory">Koleksiyon</label>
+              <select id="editProdCategory" required></select>
+            </div>
+            <div class="field">
+              <label for="editProdPrice">Fiyat Bilgisi</label>
+              <input type="text" id="editProdPrice" placeholder="Örn: 2.150 ₺ veya Teklif / Abonelik" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="editProdBadge">Ürün Üst Etiketi / Rozeti</label>
+            <input type="text" id="editProdBadge" placeholder="Örn: İmza Tasarım, Yeni Sezon, Çok Tercih Edilen" />
+          </div>
+
+          <div class="field">
+            <label for="editProdShortDesc">Kısa Vitrin Açıklaması (Kart Üzerinde Görünür)</label>
+            <textarea id="editProdShortDesc" rows="2" placeholder="Ürün kartında başlığın altında yer alan 1-2 cümlelik özet açıklama..." required></textarea>
+          </div>
+
+          <div class="field">
+            <label for="editProdFullDesc">Detaylı Ürün Açıklaması (İnceleme Ekranı & Ürün Sayfası)</label>
+            <textarea id="editProdFullDesc" rows="4" placeholder="Kullanılan çiçek türleri, vazo/kağıt detayı, tasarım hikayesi ve önerilen gönderim amaçları..."></textarea>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="editProdDimensions">Boyut & Sunum</label>
+              <input type="text" id="editProdDimensions" placeholder="Örn: Yaklaşık 45 cm · Seramik vazo dahil" />
+            </div>
+            <div class="field">
+              <label for="editProdDelivery">Teslimat Notu</label>
+              <input type="text" id="editProdDelivery" placeholder="Örn: Gebze içi aynı gün özel araçla teslimat" />
+            </div>
+          </div>
+
+          <div class="editor-footer-actions">
+            <button type="button" class="btn btn-outline" id="cancelEditorBtn">Vazgeç</button>
+            <button type="submit" class="btn btn-primary" id="saveProductSubmitBtn">
+              ÜRÜNÜ KAYDET VE YAYINLA
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bildirim Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/admin.js"></script>
+</body>
+</html>

@@ -3,6 +3,16 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/u/:code",
+      "destination": "/api/urun?code=:code"
+    }
+  ],
   "headers": [
     {
       "source": "/images/(.*)",

@@ -1,19 +1,126 @@
 (function () {
-  const cfg = window.KAFUL_CONFIG;
-  if (!cfg) return;
-
+  let state = normalizeCatalog(window.KAFUL_CONFIG || {});
   let activeCategory = "all";
   let currentModalProduct = null;
+  let selectedFormProduct = null;
 
-  // Yardımcı: WhatsApp URL oluşturucu
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function cleanSku(code, fallbackId) {
+    const raw = String(code || fallbackId || "").replace(/^#+/, "").trim();
+    return raw || "KFL-000";
+  }
+
+  function resolveImgSrc(src) {
+    if (!src) return "/images/kaful-logo-kare.png";
+    if (/^(https?:\/\/|data:|\/)/i.test(src)) return src;
+    return `/${String(src).replace(/^\/+/, "")}`;
+  }
+
+  function getPublicBaseOrigin() {
+    const host = window.location.hostname || "";
+    if (host.endsWith("kafulcicekcilik.com")) {
+      return window.location.origin.replace(/\/+$/, "");
+    }
+    const cfgUrl = (state.settings && state.settings.websiteUrl) || "https://www.kafulcicekcilik.com";
+    return cfgUrl.replace(/\/+$/, "");
+  }
+
+  function toAbsolutePublicUrl(src) {
+    const base = getPublicBaseOrigin();
+    if (!src) return `${base}/images/kaful-logo-kare.png`;
+    if (/^https?:\/\//i.test(src)) return src;
+    return `${base}/${String(src).replace(/^\/+/, "")}`;
+  }
+
+  function normalizeCatalog(raw) {
+    const baseSettings = raw.settings || raw;
+    const settings = {
+      brandName: baseSettings.brandName || "KAFUL ÇİÇEKÇİLİK",
+      domain: baseSettings.domain || "www.kafulcicekcilik.com",
+      websiteUrl: baseSettings.websiteUrl || "https://www.kafulcicekcilik.com",
+      tagline: baseSettings.tagline || "Doğanın En Çarpıcı İmzası",
+      phoneDisplay: baseSettings.phoneDisplay || "0542 517 46 73",
+      phoneRaw: baseSettings.phoneRaw || "905425174673",
+      email: baseSettings.email || "info@kafulcicekcilik.com",
+      instagramHandle: baseSettings.instagramHandle || "",
+      instagramUrl: baseSettings.instagramUrl || "",
+      address: baseSettings.address || "Sultan Orhan Mah. 1107. Sok. No: 3, Gebze / Kocaeli",
+      mapsUrl: baseSettings.mapsUrl || "",
+      workingHours: baseSettings.workingHours || ""
+    };
+
+    const rawCols = Array.isArray(raw.collections)
+      ? raw.collections
+      : (Array.isArray(raw.categories) ? raw.categories.filter((c) => c.id !== "all") : []);
+
+    const collections = [...rawCols]
+      .filter((c) => c && c.id && c.label)
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+
+    const colMap = new Map(collections.map((c) => [c.id, c.label]));
+
+    const products = (Array.isArray(raw.products) ? raw.products : [])
+      .filter((p) => p && p.active !== false)
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+      .map((p, idx) => ({
+        ...p,
+        code: cleanSku(p.code, `KFL-${101 + idx}`),
+        collectionLabel: colMap.get(p.category) || p.categoryLabel || "Özel Koleksiyon",
+        imageResolved: resolveImgSrc(p.image)
+      }));
+
+    return { settings, collections, products };
+  }
+
   function buildWhatsappUrl(message) {
-    const cleanPhone = (cfg.phoneRaw || "").replace(/\D/g, "");
-    const encoded = encodeURIComponent(message);
-    return `https://wa.me/${cleanPhone}?text=${encoded}`;
+    const cleanPhone = (state.settings.phoneRaw || "905425174673").replace(/\D/g, "");
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+  }
+
+  // Ürün bazlı etiketli + kodlu + görsel önizlemeli WhatsApp mesaj oluşturucu
+  function buildProductWhatsappUrl(product, extraNote) {
+    const base = getPublicBaseOrigin();
+    const sku = cleanSku(product.code, product.id);
+    const shareCardUrl = `${base}/u/${encodeURIComponent(sku)}`;
+    const absImageUrl = toAbsolutePublicUrl(product.image);
+
+    const lines = [
+      shareCardUrl,
+      "",
+      "🌸 *KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ*",
+      `• *Ürün Kodu:* #${sku}`,
+      `• *Koleksiyon:* [${product.collectionLabel}]`
+    ];
+
+    if (product.badge && String(product.badge).trim()) {
+      lines.push(`• *Etiket:* ${String(product.badge).trim()}`);
+    }
+
+    lines.push(`• *Ürün Adı:* ${product.title}`);
+    lines.push(`• *Fiyat:* ${product.price}`);
+    lines.push(`• *Ürün Görseli:* ${absImageUrl}`);
+
+    if (extraNote && String(extraNote).trim()) {
+      lines.push(`• *Müşteri Notu / Bölge:* ${String(extraNote).trim()}`);
+    }
+
+    lines.push("");
+    lines.push("Merhaba, yukarıdaki tasarım için sipariş vermek istiyorum.");
+
+    return buildWhatsappUrl(lines.join("\n"));
   }
 
   // 1. İletişim Bilgilerini ve Genel WhatsApp Bağlantılarını Doldur
   function hydrateSiteInfo() {
+    const s = state.settings;
     const phoneCallEl = document.getElementById("contactPhoneCall");
     const addressEl = document.getElementById("contactAddressDisplay");
     const hoursEl = document.getElementById("contactHoursDisplay");
@@ -25,20 +132,20 @@
     const yearEl = document.getElementById("currentYear");
 
     if (phoneCallEl) {
-      phoneCallEl.textContent = cfg.phoneDisplay;
-      phoneCallEl.href = `tel:+${(cfg.phoneRaw || "").replace(/\D/g, "")}`;
+      phoneCallEl.textContent = s.phoneDisplay;
+      phoneCallEl.href = `tel:+${(s.phoneRaw || "").replace(/\D/g, "")}`;
     }
-    if (addressEl) addressEl.textContent = cfg.address;
-    if (hoursEl) hoursEl.textContent = cfg.workingHours;
-    if (mapsBtnEl && cfg.mapsUrl) mapsBtnEl.href = cfg.mapsUrl;
+    if (addressEl) addressEl.textContent = s.address;
+    if (hoursEl) hoursEl.textContent = s.workingHours;
+    if (mapsBtnEl && s.mapsUrl) mapsBtnEl.href = s.mapsUrl;
     if (webLinkEl) {
-      webLinkEl.textContent = cfg.domain;
-      webLinkEl.href = cfg.websiteUrl || `https://${cfg.domain}`;
+      webLinkEl.textContent = s.domain;
+      webLinkEl.href = s.websiteUrl || `https://${s.domain}`;
     }
     if (igEl) {
-      if (cfg.instagramHandle && cfg.instagramUrl) {
-        igEl.textContent = cfg.instagramHandle;
-        igEl.href = cfg.instagramUrl;
+      if (s.instagramHandle && s.instagramUrl) {
+        igEl.textContent = s.instagramHandle;
+        igEl.href = s.instagramUrl;
         igEl.hidden = false;
         if (igSepEl) igSepEl.hidden = false;
       } else {
@@ -47,8 +154,8 @@
       }
     }
     if (emailEl) {
-      emailEl.textContent = cfg.email;
-      emailEl.href = `mailto:${cfg.email}`;
+      emailEl.textContent = s.email;
+      emailEl.href = `mailto:${s.email}`;
     }
     if (yearEl) {
       yearEl.textContent = new Date().getFullYear();
@@ -91,17 +198,23 @@
     }
   }
 
-  // 3. Kategori Sekmelerini Oluştur
+  // 3. Koleksiyon Sekmelerini Oluştur
   function renderCategoryTabs() {
     const tabsWrap = document.getElementById("categoryTabs");
     if (!tabsWrap) return;
 
+    if (activeCategory !== "all" && !state.collections.some((c) => c.id === activeCategory)) {
+      activeCategory = "all";
+    }
+
+    const tabs = [{ id: "all", label: "Tümü" }, ...state.collections];
     tabsWrap.innerHTML = "";
-    cfg.categories.forEach((cat) => {
+
+    tabs.forEach((cat) => {
       const count =
         cat.id === "all"
-          ? cfg.products.length
-          : cfg.products.filter((p) => p.category === cat.id).length;
+          ? state.products.length
+          : state.products.filter((p) => p.category === cat.id).length;
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -127,36 +240,44 @@
 
     const filtered =
       activeCategory === "all"
-        ? cfg.products
-        : cfg.products.filter((p) => p.category === activeCategory);
+        ? state.products
+        : state.products.filter((p) => p.category === activeCategory);
 
     grid.innerHTML = "";
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p style="color:var(--ink-muted);padding:1.5rem 0;">Bu koleksiyonda henüz aktif ürün bulunmuyor.</p>`;
+      return;
+    }
 
     filtered.forEach((product) => {
       const card = document.createElement("article");
       card.className = "product-card";
 
-      const waText = `Merhaba Kaful Çiçekçilik, "${product.title}" (${product.price}) tasarımı için sipariş vermek / bilgi almak istiyorum.`;
-      const waHref = buildWhatsappUrl(waText);
+      const waHref = buildProductWhatsappUrl(product, "");
+      const badgeHtml = product.badge
+        ? `<span class="product-badge">${escapeHtml(product.badge)}</span>`
+        : "";
 
       card.innerHTML = `
-        <div class="product-media" data-open-modal="${product.id}">
-          <img src="${product.image}" alt="${product.title}" loading="lazy" />
-          <span class="product-badge">${product.badge}</span>
+        <div class="product-media" data-open-modal="${escapeHtml(product.id)}">
+          <img src="${escapeHtml(product.imageResolved)}" alt="${escapeHtml(product.title)}" loading="lazy" />
+          ${badgeHtml}
+          <span class="product-code-chip">#${escapeHtml(product.code)}</span>
           <span class="quick-inspect-hint">Detayları İncele</span>
         </div>
         <div class="product-body">
           <div class="product-meta-top">
-            <span class="product-cat-tag">${product.categoryLabel}</span>
-            <span class="product-price">${product.price}</span>
+            <span class="product-cat-tag">${escapeHtml(product.collectionLabel)}</span>
+            <span class="product-price">${escapeHtml(product.price)}</span>
           </div>
-          <h3 class="product-title" data-open-modal="${product.id}">${product.title}</h3>
-          <p class="product-desc">${product.shortDesc}</p>
+          <h3 class="product-title" data-open-modal="${escapeHtml(product.id)}">${escapeHtml(product.title)}</h3>
+          <p class="product-desc">${escapeHtml(product.shortDesc)}</p>
           <div class="product-card-actions">
-            <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-pill btn-whatsapp">
+            <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener" class="btn btn-pill btn-whatsapp">
               WhatsApp Sipariş
             </a>
-            <button type="button" class="btn btn-pill btn-outline-dark" data-prefill-form="${product.id}">
+            <button type="button" class="btn btn-pill btn-outline-dark" data-prefill-form="${escapeHtml(product.id)}">
               Talep / Detay
             </button>
           </div>
@@ -166,20 +287,43 @@
       grid.appendChild(card);
     });
 
-    // Kart içi modal ve form butonlarını bağla
     grid.querySelectorAll("[data-open-modal]").forEach((el) => {
       el.addEventListener("click", () => {
-        const prod = cfg.products.find((p) => p.id === el.getAttribute("data-open-modal"));
+        const prod = state.products.find((p) => p.id === el.getAttribute("data-open-modal"));
         if (prod) openProductModal(prod);
       });
     });
 
     grid.querySelectorAll("[data-prefill-form]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const prod = cfg.products.find((p) => p.id === btn.getAttribute("data-prefill-form"));
+        const prod = state.products.find((p) => p.id === btn.getAttribute("data-prefill-form"));
         if (prod) openProductModal(prod);
       });
     });
+  }
+
+  // İletişim Formundaki Koleksiyon Seçeneklerini Senkronla
+  function syncFormSubjectOptions() {
+    const select = document.getElementById("selectedSubject");
+    if (!select) return;
+    const currentVal = select.value;
+    select.innerHTML = "";
+
+    state.collections.forEach((col) => {
+      const opt = document.createElement("option");
+      opt.value = col.label;
+      opt.textContent = col.label;
+      select.appendChild(opt);
+    });
+
+    const extraOpt = document.createElement("option");
+    extraOpt.value = "Genel Bilgi & Özel Tasarım Talebi";
+    extraOpt.textContent = "Genel Bilgi & Özel Tasarım Talebi";
+    select.appendChild(extraOpt);
+
+    if (currentVal && Array.from(select.options).some((o) => o.value === currentVal)) {
+      select.value = currentVal;
+    }
   }
 
   // 5. Ürün Detay Modalı
@@ -187,6 +331,7 @@
     currentModalProduct = product;
     const modal = document.getElementById("productModal");
     const img = document.getElementById("modalImage");
+    const codeBadge = document.getElementById("modalCodeBadge");
     const cat = document.getElementById("modalCategory");
     const title = document.getElementById("modalTitle");
     const price = document.getElementById("modalPrice");
@@ -198,20 +343,20 @@
 
     if (!modal) return;
 
-    img.src = product.image;
+    img.src = product.imageResolved;
     img.alt = product.title;
-    cat.textContent = product.categoryLabel;
+    if (codeBadge) codeBadge.textContent = `#${product.code}`;
+    cat.textContent = `${product.collectionLabel}${product.badge ? ` · ${product.badge}` : ""}`;
     title.textContent = product.title;
     price.textContent = product.price;
-    desc.textContent = product.fullDesc;
-    dims.textContent = product.dimensions;
-    deliv.textContent = product.deliveryInfo;
+    desc.textContent = product.fullDesc || product.shortDesc || "";
+    dims.textContent = product.dimensions || "Standart atölye sunumu";
+    deliv.textContent = product.deliveryInfo || "Gebze & çevresi aynı gün özenli teslimat";
     if (noteInput) noteInput.value = "";
 
     function syncModalWhatsappHref() {
-      const note = noteInput && noteInput.value.trim() ? `\nNot / Bölge: ${noteInput.value.trim()}` : "";
-      const msg = `Merhaba Kaful Çiçekçilik,\n"${product.title}" (${product.price}) tasarımı için sipariş vermek istiyorum.${note}`;
-      waBtn.href = buildWhatsappUrl(msg);
+      const note = noteInput && noteInput.value.trim() ? noteInput.value.trim() : "";
+      waBtn.href = buildProductWhatsappUrl(product, note);
     }
 
     syncModalWhatsappHref();
@@ -256,14 +401,21 @@
         closeProductModal();
 
         if (prod) {
-          prefillOrderForm(prod.title, `"${prod.title}" (${prod.price}) tasarımı için sipariş/bilgi talebi${extraNote}. `);
+          selectedFormProduct = prod;
+          const label = `[#${prod.code}] ${prod.title} — ${prod.collectionLabel}`;
+          prefillOrderForm(
+            label,
+            `[#${prod.code}] "${prod.title}" (${prod.price} · ${prod.collectionLabel}) tasarımı için sipariş/bilgi talebi${extraNote}. `,
+            prod
+          );
         }
       });
     }
   }
 
   // 6. Form Ön-Doldurma & Gönderim İşlemleri
-  function prefillOrderForm(subjectText, starterMessage) {
+  function prefillOrderForm(subjectText, starterMessage, linkedProduct) {
+    selectedFormProduct = linkedProduct || null;
     const select = document.getElementById("selectedSubject");
     const textarea = document.getElementById("orderMessage");
     const contactSec = document.getElementById("iletisim");
@@ -298,9 +450,22 @@
       corpBtn.addEventListener("click", (e) => {
         e.preventDefault();
         prefillOrderForm(
-          "Kurumsal Mekan / Ofis Çiçek Aboneliği",
-          "Kurumsal ofis/mekan çiçek aboneliği ve açılış tasarımlarınız hakkında teklif almak istiyoruz. "
+          "Kurumsal & Açılış / Tören",
+          "Kurumsal ofis/mekan çiçek aboneliği ve açılış tasarımlarınız hakkında teklif almak istiyoruz. ",
+          null
         );
+      });
+    }
+
+    const selectEl = document.getElementById("selectedSubject");
+    if (selectEl) {
+      selectEl.addEventListener("change", () => {
+        if (selectedFormProduct) {
+          const expected = `[#${selectedFormProduct.code}] ${selectedFormProduct.title} — ${selectedFormProduct.collectionLabel}`;
+          if (selectEl.value !== expected) {
+            selectedFormProduct = null;
+          }
+        }
       });
     }
 
@@ -317,17 +482,28 @@
       return { firstName, lastName, contact, subject, message };
     }
 
+    function buildFormWhatsappUrl(data) {
+      const fullName = [data.firstName, data.lastName].filter(Boolean).join(" ") || "Ziyaretçi";
+      if (selectedFormProduct) {
+        const customerSummary =
+          `${fullName}${data.contact ? ` (${data.contact})` : ""}` +
+          (data.message ? ` — ${data.message}` : "");
+        return buildProductWhatsappUrl(selectedFormProduct, customerSummary);
+      }
+
+      const text =
+        `🌸 *KAFUL ÇİÇEKÇİLİK — İLETİŞİM / ÖZEL SİPARİŞ TALEBİ*\n` +
+        `• *Ad Soyad:* ${fullName}\n` +
+        (data.contact ? `• *İletişim:* ${data.contact}\n` : "") +
+        `• *Koleksiyon / Konu:* [${data.subject}]\n` +
+        (data.message ? `• *Mesaj / Not:* ${data.message}` : "");
+      return buildWhatsappUrl(text);
+    }
+
     if (waSendBtn) {
       waSendBtn.addEventListener("click", () => {
         const data = composeFormSummary();
-        const fullName = [data.firstName, data.lastName].filter(Boolean).join(" ") || "Ziyaretçi";
-        const text =
-          `Merhaba Kaful Çiçekçilik,\n` +
-          `Ad Soyad: ${fullName}\n` +
-          (data.contact ? `İletişim: ${data.contact}\n` : "") +
-          `Konu / Tasarım: ${data.subject}\n` +
-          (data.message ? `Not: ${data.message}` : "");
-        window.open(buildWhatsappUrl(text), "_blank", "noopener");
+        window.open(buildFormWhatsappUrl(data), "_blank", "noopener");
       });
     }
 
@@ -336,27 +512,43 @@
         e.preventDefault();
         const data = composeFormSummary();
         const fullName = `${data.firstName} ${data.lastName}`.trim();
-
-        const waMsg =
-          `Merhaba Kaful Çiçekçilik, web sitenizden talep oluşturdum:\n` +
-          `Ad Soyad: ${fullName}\n` +
-          `İletişim: ${data.contact}\n` +
-          `Tasarım / Hizmet: ${data.subject}\n` +
-          `Mesaj: ${data.message}`;
-
-        const waUrl = buildWhatsappUrl(waMsg);
+        const waUrl = buildFormWhatsappUrl(data);
 
         if (feedback) {
           feedback.hidden = false;
           feedback.innerHTML = `
-            <strong>Teşekkürler ${fullName}!</strong> Talebiniz kaydedildi. En hızlı geri dönüş için dilerseniz
-            <a href="${waUrl}" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:700;color:#157a3c;">
-              buraya tıklayarak talebinizi doğrudan WhatsApp hattımıza da iletebilirsiniz
+            <strong>Teşekkürler ${escapeHtml(fullName)}!</strong> Talebiniz hazırlandı. Siparişinizin görsel ve etiket bilgileriyle anında hattımıza düşmesi için
+            <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:700;color:#157a3c;">
+              buraya tıklayarak WhatsApp üzerinden onaylayabilirsiniz
             </a>.
           `;
         }
         form.reset();
+        selectedFormProduct = null;
       });
+    }
+  }
+
+  // Canlı Kataloğu Sunucudan (/api/catalog veya /catalog.json) Çek ve Arayüzü Güncelle
+  async function loadLiveCatalog() {
+    const endpoints = ["/api/catalog", "/catalog.json"];
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.ok) {
+          const liveJson = await res.json();
+          if (liveJson && (Array.isArray(liveJson.products) || Array.isArray(liveJson.collections))) {
+            state = normalizeCatalog(liveJson);
+            hydrateSiteInfo();
+            renderCategoryTabs();
+            renderProducts();
+            syncFormSubjectOptions();
+            return;
+          }
+        }
+      } catch {
+        // Sonraki yedek uç noktayı dene
+      }
     }
   }
 
@@ -365,7 +557,9 @@
     initNavigation();
     renderCategoryTabs();
     renderProducts();
+    syncFormSubjectOptions();
     initModalEvents();
     initForms();
+    loadLiveCatalog();
   });
 })();

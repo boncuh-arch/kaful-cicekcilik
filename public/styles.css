@@ -591,6 +591,21 @@ textarea {
   border-radius: var(--radius-pill);
 }
 
+.product-code-chip {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.34rem 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(18, 18, 17, 0.12);
+}
+
 .quick-inspect-hint {
   position: absolute;
   right: 0.9rem;
@@ -1069,6 +1084,16 @@ textarea {
   color: var(--ink-muted);
 }
 
+.footer-admin-link {
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.footer-admin-link:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
 .floating-whatsapp {
   position: fixed;
   right: 1.4rem;
@@ -1143,7 +1168,21 @@ textarea {
 }
 
 .modal-image-col {
+  position: relative;
   background-color: var(--bg-stone);
+}
+
+.modal-code-badge {
+  position: absolute;
+  top: 0.95rem;
+  left: 0.95rem;
+  background-color: rgba(18, 18, 17, 0.88);
+  color: var(--bg-white);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.38rem 0.82rem;
+  border-radius: var(--radius-pill);
 }
 
 .modal-image-col img {
