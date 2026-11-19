@@ -2,6 +2,8 @@
   const TOKEN_KEY = "kaful_admin_token_v1";
 
   let authToken = localStorage.getItem(TOKEN_KEY) || "";
+  let currentAdminEmail = "info@kafulcicekcilik.com";
+  let currentStorageStatus = null;
   let catalog = {
     settings: {},
     collections: [],
@@ -43,6 +45,8 @@
   }
 
   function suggestNextProductCode() {
+    const rawPrefix = ((catalog.settings && catalog.settings.skuPrefix) || "KFL-").trim().toUpperCase();
+    const prefix = rawPrefix.endsWith("-") ? rawPrefix : `${rawPrefix}-`;
     let maxNum = 100;
     (catalog.products || []).forEach((p) => {
       const m = String(p.code || "").match(/(\d+)/);
@@ -51,7 +55,16 @@
         if (n > maxNum) maxNum = n;
       }
     });
-    return `KFL-${maxNum + 1}`;
+    return `${prefix}${maxNum + 1}`;
+  }
+
+  function switchTab(targetTab) {
+    document.querySelectorAll(".admin-tab").forEach((b) => {
+      b.classList.toggle("is-active", b.getAttribute("data-tab") === targetTab);
+    });
+    document.getElementById("tab-products").hidden = targetTab !== "products";
+    document.getElementById("tab-collections").hidden = targetTab !== "collections";
+    document.getElementById("tab-settings").hidden = targetTab !== "settings";
   }
 
   function showToast(message, isError = false) {
@@ -89,7 +102,7 @@
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (res.status === 401 && payload?.action !== "login") {
+      if (res.status === 401 && payload?.action !== "login" && payload?.action !== "updateCredentials") {
         logout();
       }
       throw new Error(data.error || `İşlem başarısız (${res.status})`);
@@ -134,8 +147,10 @@
   }
 
   // Oturum Açma / Kapatma
-  function showDashboard(loadedCatalog) {
+  function showDashboard(loadedCatalog, email, storageStatus) {
     catalog = loadedCatalog || { settings: {}, collections: [], products: [] };
+    if (email) currentAdminEmail = email;
+    if (storageStatus) currentStorageStatus = storageStatus;
     sortCatalogInPlace();
     document.getElementById("loginScreen").hidden = true;
     document.getElementById("adminShell").hidden = false;
@@ -157,7 +172,7 @@
     try {
       const data = await apiAdmin("GET");
       if (data.authenticated && data.catalog) {
-        showDashboard(data.catalog);
+        showDashboard(data.catalog, data.email, data.storageStatus);
       } else {
         logout();
       }
@@ -175,6 +190,25 @@
     document.getElementById("statTotalCollections").textContent = String(catalog.collections.length);
     document.getElementById("statWhatsappPhone").textContent =
       (catalog.settings && catalog.settings.phoneDisplay) || "0542 517 46 73";
+
+    const topEmailEl = document.getElementById("topbarAdminEmail");
+    if (topEmailEl) {
+      topEmailEl.textContent = `Yönetici: ${currentAdminEmail}`;
+    }
+
+    const storageBadge = document.getElementById("settingsStorageBadge");
+    const storageSub = document.getElementById("statStorageModeText");
+    if (currentStorageStatus) {
+      if (storageBadge) {
+        storageBadge.textContent = currentStorageStatus.label;
+        storageBadge.classList.toggle("is-warn", !currentStorageStatus.writable);
+      }
+      if (storageSub) {
+        storageSub.textContent = currentStorageStatus.writable
+          ? "Kodlu & görselli sipariş ve kayıt aktif"
+          : "GITHUB_TOKEN tanımlanması bekleniyor";
+      }
+    }
   }
 
   function renderCollectionFilterDropdowns() {
@@ -256,7 +290,7 @@
           <p class="prod-row-desc">${escapeHtml(prod.shortDesc || "")}</p>
 
           <div class="prod-quick-price">
-            <label>Fiyat:</label>
+            <label>Fiyat</label>
             <input type="text" value="${escapeHtml(prod.price)}" data-price-input="${escapeHtml(prod.id)}" aria-label="Hızlı Fiyat" />
             <button type="button" class="btn btn-outline btn-sm" data-save-price="${escapeHtml(prod.id)}">
               Fiyatı Güncelle
@@ -289,7 +323,6 @@
       wrap.appendChild(row);
     });
 
-    // Etkinlik Dinleyicileri
     wrap.querySelectorAll("[data-edit-prod]").forEach((el) => {
       el.addEventListener("click", () => {
         const prod = catalog.products.find((p) => p.id === el.getAttribute("data-edit-prod"));
@@ -428,8 +461,21 @@
     });
   }
 
-  function renderStoreSettings() {
+  function renderAllSettingsForms() {
     const s = catalog.settings || {};
+
+    // 3A: Admin hesap bilgisi
+    document.getElementById("credAdminEmail").value = currentAdminEmail || "info@kafulcicekcilik.com";
+
+    // 3B: Vitrin & WhatsApp şablon ayarları
+    document.getElementById("setSkuPrefix").value = s.skuPrefix || "KFL-";
+    document.getElementById("setWaHeaderTitle").value = s.waHeaderTitle || "KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ";
+    document.getElementById("setWaFooterNote").value = s.waFooterNote || "Merhaba, yukarıdaki tasarım için sipariş vermek istiyorum.";
+    document.getElementById("setHeroEyebrow").value = s.heroEyebrow || "GEBZE TASARIM ÇİÇEK ATÖLYESİ · AYNI GÜN TESLİMAT";
+    document.getElementById("setHeroTitle").value = s.heroTitle || "CESUR ÇİÇEKLERLE İZ BIRAKIN";
+    document.getElementById("setHeroSubtitle").value = s.heroSubtitle || "Taze kesim el yapımı buketler, seçkin orkideler ve mekana özel çiçek tasarımlarıyla her ana unutulmaz bir imza atın.";
+
+    // 3C: Mağaza & iletişim bilgileri
     document.getElementById("setPhoneDisplay").value = s.phoneDisplay || "";
     document.getElementById("setPhoneRaw").value = s.phoneRaw || "";
     document.getElementById("setEmail").value = s.email || "";
@@ -445,7 +491,7 @@
     renderCollectionFilterDropdowns();
     renderProductList();
     renderCollectionsList();
-    renderStoreSettings();
+    renderAllSettingsForms();
   }
 
   // ÜRÜN EDİTÖR MODALI VE AKILLI GÖRSEL SIKIŞTIRMA / YÜKLEME
@@ -457,6 +503,8 @@
     const catId = document.getElementById("editProdCategory").value;
     const col = catalog.collections.find((c) => c.id === catId);
     const colLabel = col ? col.label : "Koleksiyon";
+    const waHeader = (catalog.settings && catalog.settings.waHeaderTitle) || "KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ";
+    const waFooter = (catalog.settings && catalog.settings.waFooterNote) || "Merhaba, yukarıdaki tasarım için sipariş vermek istiyorum.";
 
     document.getElementById("previewCodeTag").textContent = `#${code}`;
 
@@ -464,12 +512,14 @@
       `https://www.kafulcicekcilik.com/u/${code}`,
       `[Ürün Fotoğraf Kartı Önizlemesi]`,
       "",
-      "🌸 *KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ*",
+      `🌸 *${waHeader}*`,
       `• *Ürün Kodu:* #${code}`,
       `• *Koleksiyon:* [${colLabel}]`,
       ...(badge ? [`• *Etiket:* ${badge}`] : []),
       `• *Ürün Adı:* ${title}`,
-      `• *Fiyat:* ${price}`
+      `• *Fiyat:* ${price}`,
+      "",
+      waFooter
     ];
 
     document.getElementById("waLivePreviewText").textContent = lines.join("\n");
@@ -519,7 +569,6 @@
     document.body.style.overflow = "";
   }
 
-  // Görseli tarayıcıda sıkıştırıp (< 260 KB, maks 1080px JPEG) yükler -> hem hızlı hem WhatsApp OG uyumlu!
   function compressImageFile(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -547,7 +596,6 @@
 
           let quality = 0.84;
           let dataUrl = canvas.toDataURL("image/jpeg", quality);
-          // WhatsApp bağlantı önizlemesinin her zaman anında yüklenmesi için ~260 KB altında tut
           while (dataUrl.length > 350000 && quality > 0.58) {
             quality -= 0.08;
             dataUrl = canvas.toDataURL("image/jpeg", quality);
@@ -595,7 +643,6 @@
 
   // Başlangıç Olay Bağlantıları
   document.addEventListener("DOMContentLoaded", () => {
-    // Şifre göster/gizle
     const togglePassBtn = document.getElementById("togglePassBtn");
     const passInput = document.getElementById("loginPassword");
     togglePassBtn.addEventListener("click", () => {
@@ -620,7 +667,7 @@
         authToken = data.token;
         localStorage.setItem(TOKEN_KEY, authToken);
         passInput.value = "";
-        showDashboard(data.catalog);
+        showDashboard(data.catalog, data.email, data.storageStatus);
         showToast("Hoş geldiniz! Yönetim paneli hazır.");
       } catch (err) {
         errEl.textContent = err.message;
@@ -633,15 +680,16 @@
 
     document.getElementById("logoutBtn").addEventListener("click", logout);
 
-    // Sekme Geçişleri
+    // Sekme Geçişleri ve Üst Bardan Hızlı Ayarlar Açma
     document.querySelectorAll(".admin-tab").forEach((tabBtn) => {
       tabBtn.addEventListener("click", () => {
-        const target = tabBtn.getAttribute("data-tab");
-        document.querySelectorAll(".admin-tab").forEach((b) => b.classList.toggle("is-active", b === tabBtn));
-        document.getElementById("tab-products").hidden = target !== "products";
-        document.getElementById("tab-collections").hidden = target !== "collections";
-        document.getElementById("tab-settings").hidden = target !== "settings";
+        switchTab(tabBtn.getAttribute("data-tab"));
       });
+    });
+
+    document.getElementById("quickOpenSettingsBtn").addEventListener("click", () => {
+      switchTab("settings");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
     // Ürün Arama & Koleksiyon Filtresi
@@ -649,7 +697,7 @@
     document.getElementById("productCollectionFilter").addEventListener("change", renderProductList);
     document.getElementById("addNewProductBtn").addEventListener("click", () => openProductEditor(null));
 
-    // Yeni Koleksiyon Formu (otomatik slug)
+    // Yeni Koleksiyon Formu
     const newColLabelInput = document.getElementById("newCollectionLabel");
     const newColIdInput = document.getElementById("newCollectionId");
     newColLabelInput.addEventListener("input", () => {
@@ -678,7 +726,60 @@
       await persistCatalog(`Yeni koleksiyon eklendi: ${label}`, `"${label}" koleksiyonu oluşturuldu!`);
     });
 
-    // Mağaza Ayarları Kaydetme
+    // 3A: Yönetici E-posta & Şifre Güncelleme Formu
+    document.getElementById("adminCredentialsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const newEmail = document.getElementById("credAdminEmail").value.trim();
+      const currentPassword = document.getElementById("credCurrentPassword").value;
+      const newPassword = document.getElementById("credNewPassword").value;
+      const confirmPassword = document.getElementById("credConfirmPassword").value;
+
+      if (newPassword && newPassword !== confirmPassword) {
+        showToast("Yeni şifre ile şifre tekrarı birbiriyle eşleşmiyor.", true);
+        return;
+      }
+
+      const btn = document.getElementById("saveCredentialsBtn");
+      btn.disabled = true;
+      try {
+        const res = await apiAdmin("POST", {
+          action: "updateCredentials",
+          currentPassword,
+          newEmail,
+          newPassword
+        });
+        authToken = res.token;
+        currentAdminEmail = res.email;
+        localStorage.setItem(TOKEN_KEY, authToken);
+        document.getElementById("loginEmail").value = currentAdminEmail;
+        document.getElementById("credCurrentPassword").value = "";
+        document.getElementById("credNewPassword").value = "";
+        document.getElementById("credConfirmPassword").value = "";
+        renderStats();
+        showToast("Yönetici giriş bilgileriniz başarıyla güncellendi!");
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // 3B: Vitrin Başlıkları & WhatsApp Şablon Ayarları Formu
+    document.getElementById("panelCustomizationForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      catalog.settings = {
+        ...catalog.settings,
+        skuPrefix: document.getElementById("setSkuPrefix").value.trim().toUpperCase(),
+        waHeaderTitle: document.getElementById("setWaHeaderTitle").value.trim(),
+        waFooterNote: document.getElementById("setWaFooterNote").value.trim(),
+        heroEyebrow: document.getElementById("setHeroEyebrow").value.trim(),
+        heroTitle: document.getElementById("setHeroTitle").value.trim(),
+        heroSubtitle: document.getElementById("setHeroSubtitle").value.trim()
+      };
+      await persistCatalog("Panel ve vitrin ayarlari guncellendi", "Panel, vitrin ve WhatsApp şablon ayarları kaydedildi!");
+    });
+
+    // 3C: Mağaza & İletişim Bilgileri Formu
     document.getElementById("storeSettingsForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       catalog.settings = {
@@ -692,7 +793,7 @@
         instagramHandle: document.getElementById("setIgHandle").value.trim(),
         instagramUrl: document.getElementById("setIgUrl").value.trim()
       };
-      await persistCatalog("Mağaza iletişim bilgileri güncellendi", "Mağaza ve iletişim bilgileri kaydedildi.");
+      await persistCatalog("Magaza iletisim bilgileri guncellendi", "Mağaza ve iletişim bilgileri kaydedildi.");
     });
 
     // Ürün Modalı Kapatma & Alan Değişimleri
@@ -740,7 +841,7 @@
       });
     }
 
-    // Ürün Kaydetme (Yeni veya Güncelleme)
+    // Ürün Kaydetme
     document.getElementById("productEditorForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const origId = document.getElementById("editProdOriginalId").value;

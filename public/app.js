@@ -47,6 +47,12 @@
       domain: baseSettings.domain || "www.kafulcicekcilik.com",
       websiteUrl: baseSettings.websiteUrl || "https://www.kafulcicekcilik.com",
       tagline: baseSettings.tagline || "Doğanın En Çarpıcı İmzası",
+      skuPrefix: baseSettings.skuPrefix || "KFL-",
+      heroEyebrow: baseSettings.heroEyebrow || "GEBZE TASARIM ÇİÇEK ATÖLYESİ · AYNI GÜN TESLİMAT",
+      heroTitle: baseSettings.heroTitle || "CESUR ÇİÇEKLERLE İZ BIRAKIN",
+      heroSubtitle: baseSettings.heroSubtitle || "Taze kesim el yapımı buketler, seçkin orkideler ve mekana özel çiçek tasarımlarıyla her ana unutulmaz bir imza atın.",
+      waHeaderTitle: baseSettings.waHeaderTitle || "KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ",
+      waFooterNote: baseSettings.waFooterNote || "Merhaba, yukarıdaki tasarım için sipariş vermek istiyorum.",
       phoneDisplay: baseSettings.phoneDisplay || "0542 517 46 73",
       phoneRaw: baseSettings.phoneRaw || "905425174673",
       email: baseSettings.email || "info@kafulcicekcilik.com",
@@ -92,10 +98,13 @@
     const shareCardUrl = `${base}/u/${encodeURIComponent(sku)}`;
     const absImageUrl = toAbsolutePublicUrl(product.image);
 
+    const waHeader = (state.settings && state.settings.waHeaderTitle) || "KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ";
+    const waFooter = (state.settings && state.settings.waFooterNote) || "Merhaba, yukarıdaki tasarım için sipariş vermek istiyorum.";
+
     const lines = [
       shareCardUrl,
       "",
-      "🌸 *KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ*",
+      `🌸 *${waHeader}*`,
       `• *Ürün Kodu:* #${sku}`,
       `• *Koleksiyon:* [${product.collectionLabel}]`
     ];
@@ -113,7 +122,7 @@
     }
 
     lines.push("");
-    lines.push("Merhaba, yukarıdaki tasarım için sipariş vermek istiyorum.");
+    lines.push(waFooter);
 
     return buildWhatsappUrl(lines.join("\n"));
   }
@@ -130,6 +139,13 @@
     const igEl = document.getElementById("contactInstagramLink");
     const emailEl = document.getElementById("contactEmailLink");
     const yearEl = document.getElementById("currentYear");
+    const heroEyebrowEl = document.getElementById("heroEyebrowText");
+    const heroTitleEl = document.getElementById("heroMainTitle");
+    const heroSubEl = document.getElementById("heroSubTitle");
+
+    if (heroEyebrowEl && s.heroEyebrow) heroEyebrowEl.textContent = s.heroEyebrow;
+    if (heroTitleEl && s.heroTitle) heroTitleEl.textContent = s.heroTitle;
+    if (heroSubEl && s.heroSubtitle) heroSubEl.textContent = s.heroSubtitle;
 
     if (phoneCallEl) {
       phoneCallEl.textContent = s.phoneDisplay;

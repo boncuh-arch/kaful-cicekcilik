@@ -55,16 +55,18 @@ module.exports = async function handler(req, res) {
     const ogDesc = `Koleksiyon: ${collectionLabel}${product.badge ? ` · ${product.badge}` : ""} | ${product.shortDesc || ""}`;
 
     const phoneRaw = ((catalog.settings && catalog.settings.phoneRaw) || "905425174673").replace(/\D/g, "");
+    const waHeader = (catalog.settings && catalog.settings.waHeaderTitle) || "KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ";
+    const waFooter = (catalog.settings && catalog.settings.waFooterNote) || "Merhaba, yukarıdaki tasarım için sipariş vermek istiyorum.";
     const waMessage =
       `${shareUrl}\n\n` +
-      `🌸 *KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ*\n` +
+      `🌸 *${waHeader}*\n` +
       `• *Ürün Kodu:* #${cleanCode}\n` +
       `• *Koleksiyon:* [${collectionLabel}]\n` +
       (product.badge ? `• *Etiket:* ${product.badge}\n` : "") +
       `• *Ürün Adı:* ${product.title}\n` +
       `• *Fiyat:* ${product.price}\n` +
       `• *Ürün Görseli:* ${absImage}\n\n` +
-      `Merhaba, bu tasarım için sipariş vermek istiyorum.`;
+      waFooter;
     const waHref = `https://wa.me/${phoneRaw}?text=${encodeURIComponent(waMessage)}`;
 
     const html = `<!DOCTYPE html>

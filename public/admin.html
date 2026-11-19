@@ -55,12 +55,13 @@
           <img src="/images/kaful-logo.png" alt="Kaful Logo" width="42" height="42" />
           <div>
             <strong>KAFUL ÇİÇEKÇİLİK</strong>
-            <span>Vitrin & Koleksiyon Yönetimi</span>
+            <span id="topbarAdminEmail">Vitrin & Koleksiyon Yönetimi</span>
           </div>
         </div>
 
         <div class="topbar-actions">
           <span class="save-status-pill" id="saveStatusPill">Tüm değişiklikler güncel</span>
+          <button type="button" class="btn btn-outline btn-sm" id="quickOpenSettingsBtn">⚙ Ayarlar</button>
           <a href="/" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Vitrine Git ↗</a>
           <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">Çıkış Yap</button>
         </div>
@@ -83,7 +84,7 @@
         <div class="stat-card">
           <span class="stat-label">WHATSAPP SİPARİŞ HATTI</span>
           <strong class="stat-value stat-phone" id="statWhatsappPhone">0542 517 46 73</strong>
-          <span class="stat-sub">Kodlu & görsel önizlemeli mesaj aktif</span>
+          <span class="stat-sub" id="statStorageModeText">Kodlu & görsel önizlemeli mesaj aktif</span>
         </div>
       </section>
 
@@ -96,7 +97,7 @@
           Koleksiyon Yönetimi
         </button>
         <button type="button" class="admin-tab" data-tab="settings">
-          Mağaza & İletişim Bilgileri
+          ⚙ Ayarlar (Panel, Vitrin & Mağaza)
         </button>
       </nav>
 
@@ -148,10 +149,82 @@
         </div>
       </section>
 
-      <!-- SEKME 3: MAĞAZA & İLETİŞİM AYARLARI -->
+      <!-- SEKME 3: PANEL, VİTRİN & MAĞAZA AYARLARI -->
       <section class="tab-panel" id="tab-settings" hidden>
+        <!-- 3A: Admin Giriş & Güvenlik Ayarları -->
+        <form id="adminCredentialsForm" class="settings-card">
+          <div class="settings-card-head">
+            <div>
+              <h2>Yönetici Giriş & Güvenlik Ayarları</h2>
+              <p class="muted-note">Admin paneline giriş yaptığınız kullanıcı e-posta adresini ve şifrenizi dilediğiniz zaman buradan değiştirebilirsiniz.</p>
+            </div>
+            <span class="storage-badge" id="settingsStorageBadge">Depolama Kontrol Ediliyor...</span>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="credAdminEmail">Yönetici Kullanıcı E-postası</label>
+              <input type="email" id="credAdminEmail" placeholder="info@kafulcicekcilik.com" required />
+            </div>
+            <div class="field">
+              <label for="credCurrentPassword">Mevcut Şifreniz (Onay İçin Zorunlu)</label>
+              <input type="password" id="credCurrentPassword" placeholder="Mevcut şifrenizi girin" required autocomplete="current-password" />
+            </div>
+            <div class="field">
+              <label for="credNewPassword">Yeni Şifre (Değiştirmek İsterseniz)</label>
+              <input type="password" id="credNewPassword" placeholder="En az 6 karakter (boş bırakılırsa değişmez)" autocomplete="new-password" />
+            </div>
+            <div class="field">
+              <label for="credConfirmPassword">Yeni Şifre (Tekrar)</label>
+              <input type="password" id="credConfirmPassword" placeholder="Yeni şifreyi tekrar yazın" autocomplete="new-password" />
+            </div>
+          </div>
+
+          <div class="settings-actions">
+            <button type="submit" class="btn btn-primary" id="saveCredentialsBtn">GİRİŞ BİLGİLERİNİ GÜNCELLE</button>
+          </div>
+        </form>
+
+        <!-- 3B: Panel, Ürün Kodu & WhatsApp Şablon Ayarları -->
+        <form id="panelCustomizationForm" class="settings-card">
+          <h2>Vitrin Başlıkları & WhatsApp Sipariş Ayarları</h2>
+          <p class="muted-note">Yeni ürün eklerken kullanılan ürün kodu önekini, ana sayfa karşılama metinlerini ve WhatsApp'a düşen sipariş şablonunu buradan özelleştirebilirsiniz.</p>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="setSkuPrefix">Varsayılan Ürün Kodu Öneki</label>
+              <input type="text" id="setSkuPrefix" placeholder="KFL-" required />
+            </div>
+            <div class="field">
+              <label for="setWaHeaderTitle">WhatsApp Sipariş Mesajı Başlığı</label>
+              <input type="text" id="setWaHeaderTitle" placeholder="KAFUL ÇİÇEKÇİLİK — SİPARİŞ TALEBİ" required />
+            </div>
+            <div class="field field-full">
+              <label for="setWaFooterNote">WhatsApp Sipariş Karşılama / Alt Cümlesi</label>
+              <input type="text" id="setWaFooterNote" placeholder="Merhaba, yukarıdaki tasarım için sipariş vermek istiyorum." required />
+            </div>
+            <div class="field">
+              <label for="setHeroEyebrow">Ana Sayfa Üst Şerit Yazısı</label>
+              <input type="text" id="setHeroEyebrow" placeholder="GEBZE TASARIM ÇİÇEK ATÖLYESİ · AYNI GÜN TESLİMAT" />
+            </div>
+            <div class="field">
+              <label for="setHeroTitle">Ana Sayfa Vitrin Ana Başlığı</label>
+              <input type="text" id="setHeroTitle" placeholder="CESUR ÇİÇEKLERLE İZ BIRAKIN" />
+            </div>
+            <div class="field field-full">
+              <label for="setHeroSubtitle">Ana Sayfa Vitrin Alt Açıklaması</label>
+              <textarea id="setHeroSubtitle" rows="2" placeholder="Taze kesim el yapımı buketler, seçkin orkideler..."></textarea>
+            </div>
+          </div>
+
+          <div class="settings-actions">
+            <button type="submit" class="btn btn-primary">PANEL & VİTRİN AYARLARINI KAYDET</button>
+          </div>
+        </form>
+
+        <!-- 3C: Mağaza & İletişim Bilgileri -->
         <form id="storeSettingsForm" class="settings-card">
-          <h2>Mağaza & İletişim Bilgileri</h2>
+          <h2>Mağaza, Konum & Sosyal Medya Bilgileri</h2>
           <p class="muted-note">Telefon, WhatsApp sipariş numarası, adres, çalışma saatleri ve Instagram bilgilerinizi buradan güncelleyebilirsiniz.</p>
 
           <div class="form-grid-2">

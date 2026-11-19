@@ -1,6 +1,7 @@
 const {
-  isVercelProd,
-  safeCompare,
+  getStorageStatus,
+  verifyAdminCredentials,
+  updateAdminCredentials,
   createAdminToken,
   verifyAdminToken,
   extractTokenFromReq,
@@ -38,7 +39,7 @@ function readRequestBody(req) {
       try {
         const str = Buffer.concat(chunks).toString("utf8");
         resolve(str ? JSON.parse(str) : {});
-      } catch (e) {
+      } catch {
         reject(new Error("Geçersiz JSON isteği."));
       }
     });
@@ -56,12 +57,17 @@ function sendJson(res, status, payload) {
 module.exports = async function handler(req, res) {
   if (req.method === "GET") {
     const token = extractTokenFromReq(req);
-    const session = verifyAdminToken(token);
+    const session = await verifyAdminToken(token);
     if (!session) {
       return sendJson(res, 401, { authenticated: false });
     }
     const catalog = await readCatalog();
-    return sendJson(res, 200, { authenticated: true, email: session.email, catalog });
+    return sendJson(res, 200, {
+      authenticated: true,
+      email: session.adminEmail || session.email,
+      storageStatus: getStorageStatus(),
+      catalog
+    });
   }
 
   if (req.method !== "POST") {
@@ -79,37 +85,52 @@ module.exports = async function handler(req, res) {
 
   // 1. Admin Giriş İşlemi
   if (action === "login") {
-    const allowedEmail = (process.env.ADMIN_EMAIL || "info@kafulcicekcilik.com").toLowerCase().trim();
-    const expectedPass = isVercelProd()
-      ? process.env.ADMIN_PASSWORD
-      : (process.env.ADMIN_PASSWORD || "kaful2026");
-
-    if (!expectedPass) {
-      return sendJson(res, 500, {
-        error: "Sunucu üzerinde ADMIN_PASSWORD ortam değişkeni henüz tanımlanmamış. Lütfen Vercel proje ayarlarından ekleyin."
-      });
-    }
-
     const inputEmail = String(body.email || "").toLowerCase().trim();
     const inputPass = String(body.password || "");
 
-    if (!safeCompare(inputEmail, allowedEmail) || !safeCompare(inputPass, expectedPass)) {
+    const verifiedCfg = await verifyAdminCredentials(inputEmail, inputPass);
+    if (!verifiedCfg) {
       return sendJson(res, 401, { error: "E-posta adresi veya şifre hatalı." });
     }
 
-    const token = createAdminToken(inputEmail);
+    const token = await createAdminToken(verifiedCfg.adminEmail, verifiedCfg);
     const catalog = await readCatalog();
-    return sendJson(res, 200, { ok: true, token, email: inputEmail, catalog });
+    return sendJson(res, 200, {
+      ok: true,
+      token,
+      email: verifiedCfg.adminEmail,
+      storageStatus: getStorageStatus(),
+      catalog
+    });
   }
 
   // Diğer tüm işlemler için oturum doğrulaması zorunludur
   const token = extractTokenFromReq(req);
-  const session = verifyAdminToken(token);
+  const session = await verifyAdminToken(token);
   if (!session) {
     return sendJson(res, 401, { error: "Oturum süreniz doldu veya yetkiniz yok. Lütfen tekrar giriş yapın." });
   }
 
-  // 2. Görsel Yükleme İşlemi
+  // 2. Yönetici Giriş E-postası ve Şifresi Güncelleme İşlemi
+  if (action === "updateCredentials") {
+    try {
+      const updatedCfg = await updateAdminCredentials(
+        body.currentPassword,
+        body.newEmail,
+        body.newPassword
+      );
+      const freshToken = await createAdminToken(updatedCfg.adminEmail, updatedCfg);
+      return sendJson(res, 200, {
+        ok: true,
+        token: freshToken,
+        email: updatedCfg.adminEmail
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  // 3. Görsel Yükleme İşlemi
   if (action === "uploadImage") {
     if (!body.filename || !body.base64) {
       return sendJson(res, 400, { error: "Görsel verisi eksik." });
@@ -122,7 +143,7 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // 3. Katalog (Koleksiyonlar, Ürünler ve Mağaza Bilgileri) Kaydetme İşlemi
+  // 4. Katalog (Koleksiyonlar, Ürünler ve Tüm Vitrin/Mağaza Ayarları) Kaydetme İşlemi
   if (action === "saveCatalog") {
     const cat = body.catalog;
     if (!cat || !Array.isArray(cat.collections) || !Array.isArray(cat.products)) {

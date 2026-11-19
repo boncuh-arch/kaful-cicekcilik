@@ -1,0 +1,7 @@
+{
+  "adminEmail": "info@kafulcicekcilik.com",
+  "passwordSalt": "b2c1642d86ee636710aeadd07de56470",
+  "passwordHash": "abfa09bb731189ec02ecfd103985f8df11bb3c4b3e36537a4819ad17e2245f7b6f5999262d4b8d3257f093743f8cd049ea2dfaf44b0a915137eca9315377b8c9",
+  "sessionSecret": "7019231fdb2dc9636c735e86a02460bcc09a819257a816294b0c9810aaa5f13f",
+  "updatedAt": "2026-11-19T17:21:55.349Z"
+}
