@@ -1,0 +1,41 @@
+{
+  "updatedAt": "2026-12-11T06:22:40.037Z",
+  "totals": {
+    "pageviews": 1,
+    "uniqueVisitors": 1,
+    "productViews": 0,
+    "whatsappClicks": 0
+  },
+  "daily": {
+    "2026-12-11": {
+      "pageviews": 1,
+      "uniqueVisitors": 1,
+      "visitorHashes": [
+        "164e6f3a66e0"
+      ],
+      "productViews": 0,
+      "whatsappClicks": 0,
+      "sources": {
+        "Doğrudan Giriş": 1
+      },
+      "devices": {
+        "mobile": 0,
+        "desktop": 1
+      },
+      "products": {}
+    }
+  },
+  "products": {},
+  "collections": {},
+  "sources": {
+    "Doğrudan Giriş": 1,
+    "Google Arama": 0,
+    "Instagram": 0,
+    "WhatsApp": 0,
+    "Diğer": 0
+  },
+  "devices": {
+    "mobile": 0,
+    "desktop": 1
+  }
+}
