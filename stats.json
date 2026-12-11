@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-11T06:31:55.279Z",
+  "updatedAt": "2026-12-11T06:32:08.812Z",
   "totals": {
     "pageviews": 2,
     "uniqueVisitors": 2,
     "productViews": 0,
-    "whatsappClicks": 0
+    "whatsappClicks": 1
   },
   "daily": {
     "2026-12-11": {
@@ -15,7 +15,7 @@
         "9f4a7dde6cfa"
       ],
       "productViews": 0,
-      "whatsappClicks": 0,
+      "whatsappClicks": 1,
       "sources": {
         "Doğrudan Giriş": 1,
         "Instagram": 1
@@ -24,11 +24,32 @@
         "mobile": 1,
         "desktop": 1
       },
-      "products": {}
+      "products": {
+        "KFL-101": {
+          "views": 0,
+          "whatsappClicks": 1
+        }
+      }
     }
   },
-  "products": {},
-  "collections": {},
+  "products": {
+    "KFL-101": {
+      "code": "KFL-101",
+      "title": "Kaful İmza Mevsim Buketi",
+      "collection": "Buket & Vazo Aranjmanları",
+      "views": 0,
+      "whatsappClicks": 1,
+      "lastInteractionAt": "2026-12-11T06:32:08.812Z"
+    }
+  },
+  "collections": {
+    "buket-vazo": {
+      "id": "buket-vazo",
+      "label": "Buket & Vazo Aranjmanları",
+      "views": 0,
+      "whatsappClicks": 1
+    }
+  },
   "sources": {
     "Doğrudan Giriş": 1,
     "Google Arama": 0,
