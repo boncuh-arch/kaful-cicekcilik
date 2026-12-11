@@ -3,6 +3,11 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "outputDirectory": "public",
+  "git": {
+    "deploymentEnabled": {
+      "analytics-data": false
+    }
+  },
   "rewrites": [
     {
       "source": "/admin",

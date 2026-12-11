@@ -931,6 +931,258 @@ textarea {
   border-top: 1px solid var(--border);
 }
 
+/* İSTATİSTİK & TRAFİK RAPORU SEKMESİ */
+.analytics-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.analytics-toolbar-left h2 {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.muted-inline {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.analytics-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.analytics-toolbar-actions select {
+  padding: 0.52rem 0.95rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.stat-card-highlight {
+  border-color: rgba(31, 168, 85, 0.38);
+  background: linear-gradient(180deg, #ffffff 0%, #f1fbf4 100%);
+}
+
+.text-green {
+  color: #157a3c;
+}
+
+.chart-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.35rem;
+}
+
+.chart-header-row h3,
+.analytics-split-grid h3 {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-size: 1.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+}
+
+.dot-dark {
+  background-color: var(--ink);
+}
+
+.dot-green {
+  background-color: var(--green);
+}
+
+.daily-chart-wrap {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(36px, 1fr));
+  gap: 0.5rem;
+  align-items: end;
+  height: 185px;
+  padding-top: 1.25rem;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.chart-day-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.chart-bars-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 132px;
+}
+
+.chart-bar {
+  width: 12px;
+  border-radius: 4px 4px 0 0;
+  min-height: 3px;
+  transition: height 0.3s ease;
+}
+
+.bar-views {
+  background-color: var(--ink);
+}
+
+.bar-wa {
+  background-color: var(--green);
+}
+
+.chart-day-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding-bottom: 0.4rem;
+  white-space: nowrap;
+}
+
+.analytics-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.35rem;
+}
+
+.breakdown-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.breakdown-row {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.breakdown-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.breakdown-track {
+  height: 9px;
+  background-color: #eceae4;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.breakdown-fill {
+  height: 100%;
+  background-color: var(--ink);
+  border-radius: var(--radius-pill);
+}
+
+.breakdown-fill-green {
+  background-color: var(--green);
+}
+
+.analytics-table-wrap {
+  overflow-x: auto;
+}
+
+.analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.analytics-table th {
+  text-align: left;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  padding: 0.75rem 0.85rem;
+  border-bottom: 1.5px solid var(--border);
+}
+
+.analytics-table td {
+  padding: 0.85rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.table-prod-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.table-prod-cell img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #eae8e3;
+  flex-shrink: 0;
+}
+
+.table-prod-cell strong {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.table-prod-cell span {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.analytics-footer-note {
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
 /* TOAST BİLDİRİMLERİ */
 .toast-container {
   position: fixed;
@@ -958,7 +1210,9 @@ textarea {
 
 /* TABLET / YAN PANEL UYUMLULUĞU (Görsel-Yazı Çakışmasını Kesin Önler) */
 @media (max-width: 980px) {
-  .stats-grid {
+  .stats-grid,
+  .analytics-kpi-grid,
+  .analytics-split-grid {
     grid-template-columns: 1fr;
   }
 

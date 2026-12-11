@@ -9,6 +9,7 @@ const {
   writeCatalog,
   saveUploadedImage
 } = require("./_lib/githubStore");
+const { readAnalytics, resetAnalyticsData } = require("./_lib/analyticsStore");
 
 function readRequestBody(req) {
   return new Promise((resolve, reject) => {
@@ -152,6 +153,25 @@ module.exports = async function handler(req, res) {
     try {
       const saved = await writeCatalog(cat, body.commitMessage || "Admin panelinden katalog güncellendi");
       return sendJson(res, 200, { ok: true, catalog: saved });
+    } catch (err) {
+      return sendJson(res, 500, { error: err.message });
+    }
+  }
+
+  // 5. Ziyaretçi ve Ürün İlgi Analitiği Okuma / Sıfırlama
+  if (action === "getAnalytics") {
+    try {
+      const analytics = await readAnalytics();
+      return sendJson(res, 200, { ok: true, analytics });
+    } catch (err) {
+      return sendJson(res, 500, { error: err.message });
+    }
+  }
+
+  if (action === "resetAnalytics") {
+    try {
+      const analytics = await resetAnalyticsData();
+      return sendJson(res, 200, { ok: true, analytics });
     } catch (err) {
       return sendJson(res, 500, { error: err.message });
     }

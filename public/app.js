@@ -91,6 +91,43 @@
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
   }
 
+  // Ziyaretçi, ürün inceleme ve WhatsApp sipariş tıklaması izleyici (0 gecikmeli sendBeacon)
+  function trackEvent(type, extra = {}) {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const payload = {
+        type,
+        referrer: document.referrer || "",
+        utmSource: params.get("utm_source") || "",
+        ...extra
+      };
+      const jsonStr = JSON.stringify(payload);
+      if (navigator.sendBeacon) {
+        const blob = new Blob([jsonStr], { type: "application/json" });
+        navigator.sendBeacon("/api/track", blob);
+      } else {
+        fetch("/api/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: jsonStr,
+          keepalive: true
+        }).catch(() => {});
+      }
+
+      if (typeof window.va === "function" && type !== "pageview") {
+        window.va("event", {
+          name: type === "whatsapp_click" ? "WhatsApp Siparis" : "Urun Inceleme",
+          data: {
+            code: extra.code || "GENEL",
+            collection: extra.collectionLabel || "Genel"
+          }
+        });
+      }
+    } catch {
+      // İzleme hatası kullanıcı deneyimini asla etkilemez
+    }
+  }
+
   // Ürün bazlı etiketli + kodlu + görsel önizlemeli WhatsApp mesaj oluşturucu
   function buildProductWhatsappUrl(product, extraNote) {
     const base = getPublicBaseOrigin();
@@ -290,7 +327,7 @@
           <h3 class="product-title" data-open-modal="${escapeHtml(product.id)}">${escapeHtml(product.title)}</h3>
           <p class="product-desc">${escapeHtml(product.shortDesc)}</p>
           <div class="product-card-actions">
-            <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener" class="btn btn-pill btn-whatsapp">
+            <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener" class="btn btn-pill btn-whatsapp" data-track-wa="${escapeHtml(product.id)}">
               WhatsApp Sipariş
             </a>
             <button type="button" class="btn btn-pill btn-outline-dark" data-prefill-form="${escapeHtml(product.id)}">
@@ -314,6 +351,20 @@
       btn.addEventListener("click", () => {
         const prod = state.products.find((p) => p.id === btn.getAttribute("data-prefill-form"));
         if (prod) openProductModal(prod);
+      });
+    });
+
+    grid.querySelectorAll("[data-track-wa]").forEach((link) => {
+      link.addEventListener("click", () => {
+        const prod = state.products.find((p) => p.id === link.getAttribute("data-track-wa"));
+        if (prod) {
+          trackEvent("whatsapp_click", {
+            code: prod.code,
+            title: prod.title,
+            collectionId: prod.category,
+            collectionLabel: prod.collectionLabel
+          });
+        }
       });
     });
   }
@@ -378,6 +429,24 @@
     syncModalWhatsappHref();
     if (noteInput) {
       noteInput.oninput = syncModalWhatsappHref;
+    }
+
+    trackEvent("product_view", {
+      code: product.code,
+      title: product.title,
+      collectionId: product.category,
+      collectionLabel: product.collectionLabel
+    });
+
+    if (waBtn) {
+      waBtn.onclick = () => {
+        trackEvent("whatsapp_click", {
+          code: product.code,
+          title: product.title,
+          collectionId: product.category,
+          collectionLabel: product.collectionLabel
+        });
+      };
     }
 
     modal.hidden = false;
@@ -519,9 +588,25 @@
     if (waSendBtn) {
       waSendBtn.addEventListener("click", () => {
         const data = composeFormSummary();
+        if (selectedFormProduct) {
+          trackEvent("whatsapp_click", {
+            code: selectedFormProduct.code,
+            title: selectedFormProduct.title,
+            collectionId: selectedFormProduct.category,
+            collectionLabel: selectedFormProduct.collectionLabel
+          });
+        } else {
+          trackEvent("whatsapp_click", { collectionLabel: data.subject || "Genel Form" });
+        }
         window.open(buildFormWhatsappUrl(data), "_blank", "noopener");
       });
     }
+
+    document.querySelectorAll(".js-whatsapp-general").forEach((el) => {
+      el.addEventListener("click", () => {
+        trackEvent("whatsapp_click", { collectionLabel: "Genel Hızlı Sipariş" });
+      });
+    });
 
     if (form) {
       form.addEventListener("submit", (e) => {
@@ -577,5 +662,6 @@
     initModalEvents();
     initForms();
     loadLiveCatalog();
+    trackEvent("pageview");
   });
 })();

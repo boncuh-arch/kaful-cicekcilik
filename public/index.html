@@ -425,6 +425,15 @@
     </div>
   </div>
 
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    if (!/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)) {
+      var vaScript = document.createElement("script");
+      vaScript.defer = true;
+      vaScript.src = "/_vercel/insights/script.js";
+      document.head.appendChild(vaScript);
+    }
+  </script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>

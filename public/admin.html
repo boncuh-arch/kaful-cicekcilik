@@ -61,6 +61,7 @@
 
         <div class="topbar-actions">
           <span class="save-status-pill" id="saveStatusPill">Tüm değişiklikler güncel</span>
+          <button type="button" class="btn btn-outline btn-sm" id="quickOpenAnalyticsBtn">📊 Raporlar</button>
           <button type="button" class="btn btn-outline btn-sm" id="quickOpenSettingsBtn">⚙ Ayarlar</button>
           <a href="/" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Vitrine Git ↗</a>
           <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">Çıkış Yap</button>
@@ -95,6 +96,9 @@
         </button>
         <button type="button" class="admin-tab" data-tab="collections">
           Koleksiyon Yönetimi
+        </button>
+        <button type="button" class="admin-tab" data-tab="analytics">
+          📊 İstatistik & Trafik Raporu
         </button>
         <button type="button" class="admin-tab" data-tab="settings">
           ⚙ Ayarlar (Panel, Vitrin & Mağaza)
@@ -145,6 +149,115 @@
           <p class="muted-note">Sıralamayı oklarla değiştirebilir veya koleksiyon isimlerini güncelleyebilirsiniz. WhatsApp sipariş mesajlarında buradaki koleksiyon adları etiket olarak gönderilir.</p>
           <div class="admin-collection-list" id="adminCollectionList">
             <!-- JS tarafından doldurulur -->
+          </div>
+        </div>
+      </section>
+
+      <!-- SEKME 2.5: İSTATİSTİK & TRAFİK RAPORU -->
+      <section class="tab-panel" id="tab-analytics" hidden>
+        <div class="analytics-toolbar">
+          <div class="analytics-toolbar-left">
+            <h2>Ziyaretçi Trafiği & Ürün İlgi Raporu</h2>
+            <span class="muted-inline" id="analyticsLastUpdatedText">Son güncelleme: —</span>
+          </div>
+          <div class="analytics-toolbar-actions">
+            <select id="analyticsPeriodSelect" aria-label="Rapor Dönemi">
+              <option value="today">Bugün</option>
+              <option value="7d">Son 7 Gün</option>
+              <option value="30d" selected>Son 30 Gün</option>
+              <option value="all">Tüm Zamanlar</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" id="refreshAnalyticsBtn">🔄 Yenile</button>
+            <button type="button" class="btn btn-primary btn-sm" id="exportAnalyticsCsvBtn">📥 Excel / CSV İndir</button>
+            <a href="https://vercel.com/fatihs-projects-6b3eb006/kaful-cicekcilik/analytics" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Vercel Analytics ↗</a>
+          </div>
+        </div>
+
+        <!-- 4 Ana İşletme KPI Kartı -->
+        <div class="analytics-kpi-grid">
+          <div class="stat-card">
+            <span class="stat-label">TEKİL ZİYARETÇİ</span>
+            <strong class="stat-value" id="kpiUniqueVisitors">0</strong>
+            <span class="stat-sub">Gerçek kişi sayısı (botlar hariç)</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">VİTRİN GÖRÜNTÜLEME</span>
+            <strong class="stat-value" id="kpiPageviews">0</strong>
+            <span class="stat-sub">Toplam sayfa & kart açılışı</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">ÜRÜN DETAY İNCELEME</span>
+            <strong class="stat-value" id="kpiProductViews">0</strong>
+            <span class="stat-sub">Açılan çiçek detay kartları</span>
+          </div>
+          <div class="stat-card stat-card-highlight">
+            <span class="stat-label">WHATSAPP SİPARİŞ TIKLAMASI</span>
+            <strong class="stat-value text-green" id="kpiWhatsappClicks">0</strong>
+            <span class="stat-sub" id="kpiConversionSub">%0.0 siparişe yönelme oranı</span>
+          </div>
+        </div>
+
+        <!-- Günlük Trafik & Sipariş Eğilimi Grafiği -->
+        <div class="settings-card">
+          <div class="chart-header-row">
+            <div>
+              <h3>Son 14 Günlük Ziyaretçi & WhatsApp Sipariş Eğilimi</h3>
+              <p class="muted-note" style="margin-bottom:0;">Günlük vitrin görüntüleme ve WhatsApp sipariş tıklamalarının karşılaştırmalı dağılımı.</p>
+            </div>
+            <div class="chart-legend">
+              <span><i class="legend-dot dot-dark"></i> Görüntüleme</span>
+              <span><i class="legend-dot dot-green"></i> WhatsApp Sipariş</span>
+            </div>
+          </div>
+          <div class="daily-chart-wrap" id="analyticsDailyChart">
+            <!-- JS tarafından doldurulur -->
+          </div>
+        </div>
+
+        <!-- Kaynak & Cihaz Kırılımı -->
+        <div class="analytics-split-grid">
+          <div class="settings-card" style="margin-bottom:0;">
+            <h3>Ziyaretçiler Nereden Geliyor?</h3>
+            <p class="muted-note">Google, Instagram, WhatsApp paylaşımı ve doğrudan giriş dağılımı.</p>
+            <div class="breakdown-list" id="analyticsSourcesList"></div>
+          </div>
+
+          <div class="settings-card" style="margin-bottom:0;">
+            <h3>Cihaz Dağılımı</h3>
+            <p class="muted-note">Ziyaretçilerin cep telefonu ve bilgisayar kullanım oranı.</p>
+            <div class="breakdown-list" id="analyticsDevicesList"></div>
+          </div>
+        </div>
+
+        <!-- Ürün Bazlı İlgi & WhatsApp Sipariş Tablosu -->
+        <div class="settings-card" style="margin-top:1.35rem;">
+          <div class="settings-card-head">
+            <div>
+              <h3>En Çok İlgi Gören Çiçekler & WhatsApp Performansı</h3>
+              <p class="muted-note">Hangi tasarımın kaç kez incelendiğini ve kaç müşterinin WhatsApp Sipariş butonuna bastığını ürün bazında takip edin.</p>
+            </div>
+          </div>
+
+          <div class="analytics-table-wrap">
+            <table class="analytics-table">
+              <thead>
+                <tr>
+                  <th>Kod</th>
+                  <th>Ürün & Koleksiyon</th>
+                  <th>İncelenme</th>
+                  <th>WhatsApp Tıklaması</th>
+                  <th>Sipariş Eğilimi</th>
+                </tr>
+              </thead>
+              <tbody id="analyticsProductsTableBody">
+                <!-- JS tarafından doldurulur -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="analytics-footer-note">
+            <span>Veriler KVKK uyumlu olarak kişisel IP tutulmadan anonim özetlerle GitHub <code>analytics-data</code> dalında saklanır.</span>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="resetAnalyticsBtn">Test Sayaçlarını Sıfırla</button>
           </div>
         </div>
       </section>

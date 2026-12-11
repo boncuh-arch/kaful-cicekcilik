@@ -4,6 +4,7 @@
   let authToken = localStorage.getItem(TOKEN_KEY) || "";
   let currentAdminEmail = "info@kafulcicekcilik.com";
   let currentStorageStatus = null;
+  let analyticsData = null;
   let catalog = {
     settings: {},
     collections: [],
@@ -64,7 +65,11 @@
     });
     document.getElementById("tab-products").hidden = targetTab !== "products";
     document.getElementById("tab-collections").hidden = targetTab !== "collections";
+    document.getElementById("tab-analytics").hidden = targetTab !== "analytics";
     document.getElementById("tab-settings").hidden = targetTab !== "settings";
+    if (targetTab === "analytics") {
+      loadAnalyticsReport();
+    }
   }
 
   function showToast(message, isError = false) {
@@ -492,6 +497,283 @@
     renderProductList();
     renderCollectionsList();
     renderAllSettingsForms();
+    if (analyticsData) {
+      renderAnalyticsDashboard();
+    }
+  }
+
+  // İSTATİSTİK & TRAFİK RAPORU HESAPLAMA VE ÇİZİM
+  function getLocalIsoDate(daysAgo = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() - daysAgo);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function computeFilteredAnalytics() {
+    const raw = analyticsData || { totals: {}, daily: {}, products: {}, sources: {}, devices: {} };
+    const period = document.getElementById("analyticsPeriodSelect")?.value || "30d";
+
+    if (period === "all") {
+      const prodStats = {};
+      Object.entries(raw.products || {}).forEach(([code, p]) => {
+        prodStats[code] = { views: Number(p.views) || 0, whatsappClicks: Number(p.whatsappClicks) || 0 };
+      });
+      return {
+        uniqueVisitors: Number(raw.totals?.uniqueVisitors) || 0,
+        pageviews: Number(raw.totals?.pageviews) || 0,
+        productViews: Number(raw.totals?.productViews) || 0,
+        whatsappClicks: Number(raw.totals?.whatsappClicks) || 0,
+        sources: { ...(raw.sources || {}) },
+        devices: { mobile: Number(raw.devices?.mobile) || 0, desktop: Number(raw.devices?.desktop) || 0 },
+        products: prodStats
+      };
+    }
+
+    const daysCount = period === "today" ? 1 : period === "7d" ? 7 : 30;
+    const allowedDates = new Set();
+    for (let i = 0; i < daysCount; i++) {
+      allowedDates.add(getLocalIsoDate(i));
+    }
+
+    const agg = {
+      uniqueVisitors: 0,
+      pageviews: 0,
+      productViews: 0,
+      whatsappClicks: 0,
+      sources: {},
+      devices: { mobile: 0, desktop: 0 },
+      products: {}
+    };
+
+    Object.entries(raw.daily || {}).forEach(([dateKey, d]) => {
+      if (!allowedDates.has(dateKey) || !d) return;
+      agg.uniqueVisitors += Number(d.uniqueVisitors) || 0;
+      agg.pageviews += Number(d.pageviews) || 0;
+      agg.productViews += Number(d.productViews) || 0;
+      agg.whatsappClicks += Number(d.whatsappClicks) || 0;
+
+      Object.entries(d.sources || {}).forEach(([src, cnt]) => {
+        agg.sources[src] = (agg.sources[src] || 0) + (Number(cnt) || 0);
+      });
+      agg.devices.mobile += Number(d.devices?.mobile) || 0;
+      agg.devices.desktop += Number(d.devices?.desktop) || 0;
+
+      Object.entries(d.products || {}).forEach(([code, p]) => {
+        agg.products[code] = agg.products[code] || { views: 0, whatsappClicks: 0 };
+        agg.products[code].views += Number(p.views) || 0;
+        agg.products[code].whatsappClicks += Number(p.whatsappClicks) || 0;
+      });
+    });
+
+    return agg;
+  }
+
+  function renderAnalyticsDashboard() {
+    const agg = computeFilteredAnalytics();
+    const raw = analyticsData || { daily: {} };
+
+    document.getElementById("kpiUniqueVisitors").textContent = String(agg.uniqueVisitors);
+    document.getElementById("kpiPageviews").textContent = String(agg.pageviews);
+    document.getElementById("kpiProductViews").textContent = String(agg.productViews);
+    document.getElementById("kpiWhatsappClicks").textContent = String(agg.whatsappClicks);
+
+    const baseDenom = agg.uniqueVisitors || agg.pageviews || 0;
+    const convPct = baseDenom > 0 ? ((agg.whatsappClicks / baseDenom) * 100).toFixed(1) : "0.0";
+    document.getElementById("kpiConversionSub").textContent = `%${convPct} ziyaretçi → WhatsApp eğilimi`;
+
+    const lastUpdEl = document.getElementById("analyticsLastUpdatedText");
+    if (lastUpdEl && raw.updatedAt) {
+      const dt = new Date(raw.updatedAt);
+      lastUpdEl.textContent = `Son güncelleme: ${dt.toLocaleString("tr-TR")}`;
+    }
+
+    // Son 14 Günlük Grafik
+    const chartWrap = document.getElementById("analyticsDailyChart");
+    const last14 = [];
+    let maxVal = 1;
+    const monthsTr = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+
+    for (let i = 13; i >= 0; i--) {
+      const key = getLocalIsoDate(i);
+      const bucket = (raw.daily && raw.daily[key]) || {};
+      const views = Number(bucket.pageviews) || 0;
+      const wa = Number(bucket.whatsappClicks) || 0;
+      if (views > maxVal) maxVal = views;
+      if (wa > maxVal) maxVal = wa;
+      const parts = key.split("-");
+      const label = `${parseInt(parts[2], 10)} ${monthsTr[parseInt(parts[1], 10) - 1]}`;
+      last14.push({ key, label, views, wa });
+    }
+
+    chartWrap.innerHTML = last14
+      .map((d) => {
+        const hViews = Math.max(4, Math.round((d.views / maxVal) * 124));
+        const hWa = Math.max(4, Math.round((d.wa / maxVal) * 124));
+        return `
+          <div class="chart-day-col" title="${escapeHtml(d.label)}: ${d.views} görüntüleme · ${d.wa} WhatsApp tıklaması">
+            <div class="chart-bars-pair">
+              <div class="chart-bar bar-views" style="height:${d.views === 0 ? 3 : hViews}px;opacity:${d.views === 0 ? 0.2 : 1};"></div>
+              <div class="chart-bar bar-wa" style="height:${d.wa === 0 ? 3 : hWa}px;opacity:${d.wa === 0 ? 0.25 : 1};"></div>
+            </div>
+            <span class="chart-day-label">${escapeHtml(d.label)}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    // Kaynak Dağılımı
+    const sourceOrder = ["Instagram", "Google Arama", "WhatsApp", "Doğrudan Giriş", "Diğer"];
+    const totalSrc = sourceOrder.reduce((acc, k) => acc + (Number(agg.sources[k]) || 0), 0);
+    document.getElementById("analyticsSourcesList").innerHTML = sourceOrder
+      .map((name) => {
+        const val = Number(agg.sources[name]) || 0;
+        const pct = totalSrc > 0 ? Math.round((val / totalSrc) * 100) : 0;
+        return `
+          <div class="breakdown-row">
+            <div class="breakdown-meta">
+              <span>${escapeHtml(name)}</span>
+              <span>${val} ziyaretçi (%${pct})</span>
+            </div>
+            <div class="breakdown-track">
+              <div class="breakdown-fill" style="width:${pct}%;"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    // Cihaz Dağılımı
+    const totalDev = (agg.devices.mobile || 0) + (agg.devices.desktop || 0);
+    const devRows = [
+      { label: "📱 Cep Telefonu / Mobil", val: agg.devices.mobile || 0, green: true },
+      { label: "💻 Bilgisayar / Masaüstü", val: agg.devices.desktop || 0, green: false }
+    ];
+    document.getElementById("analyticsDevicesList").innerHTML = devRows
+      .map((d) => {
+        const pct = totalDev > 0 ? Math.round((d.val / totalDev) * 100) : 0;
+        return `
+          <div class="breakdown-row">
+            <div class="breakdown-meta">
+              <span>${escapeHtml(d.label)}</span>
+              <span>${d.val} kişi (%${pct})</span>
+            </div>
+            <div class="breakdown-track">
+              <div class="breakdown-fill ${d.green ? "breakdown-fill-green" : ""}" style="width:${pct}%;"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    // Ürün Performans Tablosu
+    const colMap = new Map(catalog.collections.map((c) => [c.id, c.label]));
+    const mergedProducts = catalog.products.map((p) => {
+      const st = agg.products[cleanCode(p.code)] || { views: 0, whatsappClicks: 0 };
+      const rate = st.views > 0 ? Math.round((st.whatsappClicks / st.views) * 100) : (st.whatsappClicks > 0 ? 100 : 0);
+      return {
+        code: cleanCode(p.code),
+        title: p.title,
+        image: p.image,
+        collectionLabel: colMap.get(p.category) || "Özel Koleksiyon",
+        views: st.views,
+        whatsappClicks: st.whatsappClicks,
+        rate
+      };
+    });
+
+    mergedProducts.sort((a, b) => b.whatsappClicks - a.whatsappClicks || b.views - a.views);
+
+    const tbody = document.getElementById("analyticsProductsTableBody");
+    tbody.innerHTML = mergedProducts
+      .map(
+        (item) => `
+        <tr>
+          <td><span class="chip chip-code">#${escapeHtml(item.code)}</span></td>
+          <td>
+            <div class="table-prod-cell">
+              <img src="${escapeHtml(resolveImgSrc(item.image))}" alt="${escapeHtml(item.title)}" loading="lazy" />
+              <div>
+                <strong>${escapeHtml(item.title)}</strong>
+                <span>${escapeHtml(item.collectionLabel)}</span>
+              </div>
+            </div>
+          </td>
+          <td><strong>${item.views}</strong> inceleme</td>
+          <td><span class="chip chip-status-on">${item.whatsappClicks} WhatsApp tıklaması</span></td>
+          <td><strong>%${item.rate}</strong></td>
+        </tr>
+      `
+      )
+      .join("");
+  }
+
+  async function loadAnalyticsReport(showNotification = false) {
+    try {
+      const res = await apiAdmin("POST", { action: "getAnalytics" });
+      analyticsData = res.analytics;
+      renderAnalyticsDashboard();
+      if (showNotification) showToast("Trafik ve ürün ilgi raporu güncellendi.");
+    } catch (err) {
+      showToast(`Rapor yüklenemedi: ${err.message}`, true);
+    }
+  }
+
+  function exportAnalyticsCsv() {
+    const agg = computeFilteredAnalytics();
+    const colMap = new Map(catalog.collections.map((c) => [c.id, c.label]));
+    const periodEl = document.getElementById("analyticsPeriodSelect");
+    const periodLabel = periodEl.options[periodEl.selectedIndex].text;
+
+    const lines = [
+      ["Kaful Çiçekçilik - Trafik ve Ürün İlgi Raporu", periodLabel],
+      ["Rapor Tarihi", new Date().toLocaleString("tr-TR")],
+      [],
+      ["Özet Metrik", "Değer"],
+      ["Tekil Ziyaretçi", agg.uniqueVisitors],
+      ["Toplam Vitrin Görüntüleme", agg.pageviews],
+      ["Ürün Detay İnceleme", agg.productViews],
+      ["WhatsApp Sipariş Tıklaması", agg.whatsappClicks],
+      ["Mobil Ziyaretçi", agg.devices.mobile || 0],
+      ["Masaüstü Ziyaretçi", agg.devices.desktop || 0],
+      [],
+      ["Ürün Kodu", "Ürün Adı", "Koleksiyon", "İncelenme Sayısı", "WhatsApp Sipariş Tıklaması"]
+    ];
+
+    catalog.products.forEach((p) => {
+      const code = cleanCode(p.code);
+      const st = agg.products[code] || { views: 0, whatsappClicks: 0 };
+      lines.push([
+        `#${code}`,
+        p.title,
+        colMap.get(p.category) || "",
+        st.views,
+        st.whatsappClicks
+      ]);
+    });
+
+    const csvContent =
+      "\uFEFF" +
+      lines
+        .map((row) =>
+          row
+            .map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`)
+            .join(";")
+        )
+        .join("\r\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kaful-trafik-raporu-${getLocalIsoDate(0)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Excel uyumlu CSV raporu indirildi.");
   }
 
   // ÜRÜN EDİTÖR MODALI VE AKILLI GÖRSEL SIKIŞTIRMA / YÜKLEME
@@ -690,6 +972,33 @@
     document.getElementById("quickOpenSettingsBtn").addEventListener("click", () => {
       switchTab("settings");
       window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("quickOpenAnalyticsBtn").addEventListener("click", () => {
+      switchTab("analytics");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("analyticsPeriodSelect").addEventListener("change", () => {
+      renderAnalyticsDashboard();
+    });
+
+    document.getElementById("refreshAnalyticsBtn").addEventListener("click", () => {
+      loadAnalyticsReport(true);
+    });
+
+    document.getElementById("exportAnalyticsCsvBtn").addEventListener("click", exportAnalyticsCsv);
+
+    document.getElementById("resetAnalyticsBtn").addEventListener("click", async () => {
+      if (!window.confirm("Tüm ziyaretçi ve tıklama sayaçlarını sıfırlamak istediğinize emin misiniz?")) return;
+      try {
+        const res = await apiAdmin("POST", { action: "resetAnalytics" });
+        analyticsData = res.analytics;
+        renderAnalyticsDashboard();
+        showToast("Analitik sayaçları sıfırlandı.");
+      } catch (err) {
+        showToast(err.message, true);
+      }
     });
 
     // Ürün Arama & Koleksiyon Filtresi

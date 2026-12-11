@@ -6,6 +6,7 @@ const apiCatalog = require("./api/catalog");
 const apiAdmin = require("./api/admin");
 const apiMedia = require("./api/media");
 const apiUrun = require("./api/urun");
+const apiTrack = require("./api/track");
 
 const PORT = process.env.PORT || 4173;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -36,6 +37,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (rawPathname === "/api/media") {
       return await apiMedia(req, res);
+    }
+    if (rawPathname === "/api/track") {
+      return await apiTrack(req, res);
     }
     if (rawPathname === "/api/urun" || rawPathname.startsWith("/u/")) {
       return await apiUrun(req, res);

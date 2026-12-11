@@ -132,11 +132,43 @@ module.exports = async function handler(req, res) {
         ${product.deliveryInfo ? `<div><strong>Teslimat:</strong> ${escapeHtml(product.deliveryInfo)}</div>` : ""}
       </div>
       <div class="actions">
-        <a href="${escapeHtml(waHref)}" class="btn btn-wa">WhatsApp ile Sipariş Ver</a>
+        <a href="${escapeHtml(waHref)}" class="btn btn-wa" id="urunWaOrderBtn">WhatsApp ile Sipariş Ver</a>
         <a href="${baseOrigin}/#koleksiyon" class="btn btn-dark">Tüm Koleksiyona Dön</a>
       </div>
     </div>
   </article>
+  <script>
+    (function () {
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+      if (!/^(localhost|127\\.0\\.0\\.1)$/i.test(window.location.hostname)) {
+        var s = document.createElement("script");
+        s.defer = true;
+        s.src = "/_vercel/insights/script.js";
+        document.head.appendChild(s);
+      }
+      function send(type) {
+        try {
+          var body = JSON.stringify({
+            type: type,
+            referrer: document.referrer || "",
+            code: ${JSON.stringify(cleanCode)},
+            title: ${JSON.stringify(product.title || "")},
+            collectionId: ${JSON.stringify(product.category || "")},
+            collectionLabel: ${JSON.stringify(collectionLabel || "")}
+          });
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon("/api/track", new Blob([body], { type: "application/json" }));
+          } else {
+            fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true });
+          }
+        } catch (e) {}
+      }
+      send("pageview");
+      send("product_view");
+      var btn = document.getElementById("urunWaOrderBtn");
+      if (btn) btn.addEventListener("click", function () { send("whatsapp_click"); });
+    })();
+  </script>
 </body>
 </html>`;
 
