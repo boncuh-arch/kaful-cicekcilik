@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-12-17T11:55:20.876Z",
+  "updatedAt": "2026-12-17T19:12:05.445Z",
   "totals": {
-    "pageviews": 29,
-    "uniqueVisitors": 24,
+    "pageviews": 30,
+    "uniqueVisitors": 25,
     "productViews": 0,
     "whatsappClicks": 2
   },
@@ -134,19 +134,20 @@
       "products": {}
     },
     "2026-12-17": {
-      "pageviews": 3,
-      "uniqueVisitors": 2,
+      "pageviews": 4,
+      "uniqueVisitors": 3,
       "visitorHashes": [
         "b09fcb3fec78",
-        "72061c63764b"
+        "72061c63764b",
+        "cbd3df5238fa"
       ],
       "productViews": 0,
       "whatsappClicks": 0,
       "sources": {
-        "Doğrudan Giriş": 2
+        "Doğrudan Giriş": 3
       },
       "devices": {
-        "mobile": 1,
+        "mobile": 2,
         "desktop": 1
       },
       "products": {}
@@ -177,14 +178,14 @@
     }
   },
   "sources": {
-    "Doğrudan Giriş": 18,
+    "Doğrudan Giriş": 19,
     "Google Arama": 0,
     "Instagram": 7,
     "WhatsApp": 0,
     "Diğer": 0
   },
   "devices": {
-    "mobile": 15,
+    "mobile": 16,
     "desktop": 9
   }
 }
