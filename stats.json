@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-23T18:59:34.316Z",
+  "updatedAt": "2026-12-23T19:24:47.042Z",
   "totals": {
-    "pageviews": 63,
+    "pageviews": 64,
     "uniqueVisitors": 53,
     "productViews": 0,
     "whatsappClicks": 2
@@ -220,7 +220,7 @@
       "products": {}
     },
     "2026-12-23": {
-      "pageviews": 12,
+      "pageviews": 13,
       "uniqueVisitors": 11,
       "visitorHashes": [
         "7437601884d0",
@@ -238,7 +238,7 @@
       "productViews": 0,
       "whatsappClicks": 0,
       "sources": {
-        "Instagram": 11,
+        "Instagram": 12,
         "Diğer": 1
       },
       "devices": {
@@ -275,7 +275,7 @@
   "sources": {
     "Doğrudan Giriş": 28,
     "Google Arama": 0,
-    "Instagram": 24,
+    "Instagram": 25,
     "WhatsApp": 0,
     "Diğer": 3
   },
