@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-26T21:29:15.402Z",
+  "updatedAt": "2026-12-26T21:29:17.232Z",
   "totals": {
-    "pageviews": 80,
+    "pageviews": 81,
     "uniqueVisitors": 65,
     "productViews": 0,
     "whatsappClicks": 2
@@ -286,7 +286,7 @@
       "products": {}
     },
     "2026-12-27": {
-      "pageviews": 1,
+      "pageviews": 2,
       "uniqueVisitors": 1,
       "visitorHashes": [
         "b7f3a219e9cb"
